@@ -10,7 +10,7 @@
 
 ## Установка
 
-Откройте [страницу установки](https://shiniru02.github.io/AidokuRU/) на iPhone или iPad — она добавит этот список и [Aidoku Community](https://github.com/Aidoku-Community/sources) с MangaLib, ReManga и Desu.
+Откройте [страницу установки](https://shiniru02.github.io/AidokuRU/) на iPhone или iPad — она добавит этот список и, по желанию, [Aidoku Community](https://github.com/Aidoku-Community/sources).
 
 Вручную: **Настройки → Список источников → +**
 
@@ -24,16 +24,21 @@ https://shiniru02.github.io/AidokuRU/index.min.json
 | --- | --- | --- | --- |
 | [Senkuro](sources/ru.senkuro/) | [senkuro.com](https://senkuro.com) | манга, манхва, маньхуа | |
 | [Senkognito](sources/ru.senkognito/) | [senkognito.com](https://senkognito.com) | 18+ | |
+| [MangaLib](sources/ru.mangalib/) | [mangalib.me](https://mangalib.me) | манга, манхва, маньхуа | |
+| [ReManga](sources/ru.remanga/) | [remanga.org](https://remanga.org) | манга, манхва, маньхуа | |
+| [Desu](sources/ru.desu/) | [desu.uno](https://desu.uno) | манга, ранобэ | |
 | [InkStory](sources/ru.inkstory/) | [inkstory.net](https://inkstory.net) | манга, манхва, маньхуа | |
 | [MangaBuff](sources/ru.mangabuff/) | [mangabuff.ru](https://mangabuff.ru) | манга, манхва, маньхуа | |
 | [ReadManga](sources/ru.readmanga/) | [a.zazaza.me](https://a.zazaza.me) | манга | вход через WebView |
 | [AllHentai](sources/ru.allhentai/) | [20.allhen.online](https://20.allhen.online) | 18+ | вход через WebView |
 | [HentaiLib](sources/ru.hentailib/) | [hentailib.me](https://hentailib.me) | 18+ | вход для чтения глав |
+| [SlashLib](sources/ru.slashlib/) | [slashlib.me](https://slashlib.me) | 18+, яой | |
+| [RanobeLib](sources/ru.ranobelib/) | [ranobelib.me](https://ranobelib.me) | ранобэ | |
 | [RanobeHub](sources/ru.ranobehub/) | [ranobehub.org](https://ranobehub.org) | ранобэ | |
 | [Ранобэ.рф](sources/ru.ranoberf/) | [ранобе.рф](https://xn--80acm4afj.xn--p1ai) | ранобэ | |
 | [Ranobes](sources/ru.ranobes/) | [ranobes.com](https://ranobes.com) | ранобэ | проверка браузера |
 
-Домен и вход меняются в настройках источника в Aidoku.
+Домен и вход меняются в настройках источника в Aidoku. MangaLib, RanobeLib, SlashLib, HentaiLib, ReManga и Desu перенесены из [Aidoku Community](https://github.com/Aidoku-Community/sources) (MIT/Apache-2.0).
 
 ### Россия и VPN
 
