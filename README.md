@@ -28,6 +28,7 @@ https://shiniru02.github.io/AidokuRU/index.min.json
 | [MangaBuff](sources/ru.mangabuff/) | [mangabuff.ru](https://mangabuff.ru) | манга, манхва, маньхуа | |
 | [ReadManga](sources/ru.readmanga/) | [a.zazaza.me](https://a.zazaza.me) | манга | вход через WebView |
 | [AllHentai](sources/ru.allhentai/) | [20.allhen.online](https://20.allhen.online) | 18+ | вход через WebView |
+| [HentaiLib](sources/ru.hentailib/) | [hentailib.me](https://hentailib.me) | 18+ | вход для чтения глав |
 | [RanobeHub](sources/ru.ranobehub/) | [ranobehub.org](https://ranobehub.org) | ранобэ | |
 | [Ранобэ.рф](sources/ru.ranoberf/) | [ранобе.рф](https://xn--80acm4afj.xn--p1ai) | ранобэ | |
 | [Ranobes](sources/ru.ranobes/) | [ranobes.com](https://ranobes.com) | ранобэ | проверка браузера |
