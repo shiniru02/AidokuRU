@@ -10,7 +10,7 @@
 
 ## Установка
 
-Откройте [страницу установки](https://shiniru02.github.io/AidokuRU/) на iPhone или iPad — она добавит этот список и, по желанию, [Aidoku Community](https://github.com/Aidoku-Community/sources).
+Откройте [страницу установки](https://shiniru02.github.io/AidokuRU/) на iPhone или iPad и нажмите «Добавить в Aidoku».
 
 Вручную: **Настройки → Список источников → +**
 
@@ -38,7 +38,7 @@ https://shiniru02.github.io/AidokuRU/index.min.json
 | [Ранобэ.рф](sources/ru.ranoberf/) | [ранобе.рф](https://xn--80acm4afj.xn--p1ai) | ранобэ | |
 | [Ranobes](sources/ru.ranobes/) | [ranobes.com](https://ranobes.com) | ранобэ | проверка браузера |
 
-Домен и вход меняются в настройках источника в Aidoku. MangaLib, RanobeLib, SlashLib, HentaiLib, ReManga и Desu перенесены из [Aidoku Community](https://github.com/Aidoku-Community/sources) (MIT/Apache-2.0).
+Домен и вход меняются в настройках источника в Aidoku.
 
 ### Россия и VPN
 
@@ -60,4 +60,4 @@ cd sources/ru.senkuro && aidoku package
 
 Пуш в `main` собирает пакеты и публикует список на GitHub Pages.
 
-<sub>MIT · Не связан с сайтами-источниками и разработчиками Aidoku</sub>
+<sub>MIT · Lib-источники, ReManga и Desu основаны на коде [Aidoku Community](https://github.com/Aidoku-Community/sources) (MIT/Apache-2.0) · Не связан с сайтами-источниками и разработчиками Aidoku</sub>

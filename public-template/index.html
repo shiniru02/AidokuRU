@@ -16,7 +16,6 @@
 				--muted: #71717a;
 				--line: rgba(0, 0, 0, 0.08);
 				--accent: #ff2d55;
-				--ok: #16a34a;
 				font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
 				-webkit-font-smoothing: antialiased;
 			}
@@ -28,7 +27,6 @@
 					--text: #f4f4f5;
 					--muted: #a1a1aa;
 					--line: rgba(255, 255, 255, 0.08);
-					--ok: #4ade80;
 				}
 			}
 
@@ -130,26 +128,17 @@
 				text-decoration: none;
 			}
 
+			button.list {
+				width: 100%;
+				border: 0;
+				background: none;
+				font: inherit;
+				text-align: left;
+				cursor: pointer;
+			}
+
 			.list + .list {
 				border-top: 1px solid var(--line);
-			}
-
-			.num {
-				flex: none;
-				width: 24px;
-				height: 24px;
-				border-radius: 50%;
-				display: grid;
-				place-items: center;
-				font-size: 12px;
-				font-weight: 700;
-				background: var(--line);
-				color: var(--muted);
-			}
-
-			.list.done .num {
-				background: var(--ok);
-				color: #fff;
 			}
 
 			.body {
@@ -199,26 +188,17 @@
 			<h1>Aidoku for Russians</h1>
 			<p class="lead">Русскоязычные источники манги и ранобэ для Aidoku на iPhone и iPad.</p>
 
-			<a class="primary" id="add-both" href="aidoku://addSourceList?url=https://shiniru02.github.io/AidokuRU/index.min.json">Добавить оба списка</a>
-			<p class="hint" id="hint">Aidoku добавляет по одному списку — понадобится два нажатия.</p>
+			<a class="primary" href="aidoku://addSourceList?url=https://shiniru02.github.io/AidokuRU/index.min.json">Добавить в Aidoku</a>
+			<p class="hint">Откройте страницу на устройстве с установленным Aidoku.</p>
 
 			<div class="lists">
-				<a class="list" id="list-0" href="aidoku://addSourceList?url=https://shiniru02.github.io/AidokuRU/index.min.json">
-					<span class="num">1</span>
+				<button class="list" id="copy" type="button">
 					<span class="body">
-						<span class="name">Aidoku for Russians</span>
-						<span class="url">shiniru02.github.io/AidokuRU</span>
+						<span class="name">Адрес списка</span>
+						<span class="url">shiniru02.github.io/AidokuRU/index.min.json</span>
 					</span>
-					<span class="add">Добавить</span>
-				</a>
-				<a class="list" id="list-1" href="aidoku://addSourceList?url=https://aidoku-community.github.io/sources/index.min.json">
-					<span class="num">2</span>
-					<span class="body">
-						<span class="name">Aidoku Community</span>
-						<span class="url">aidoku-community.github.io/sources</span>
-					</span>
-					<span class="add">Добавить</span>
-				</a>
+					<span class="add" id="copy-label">Копировать</span>
+				</button>
 			</div>
 
 			<p class="foot">
@@ -227,49 +207,13 @@
 			</p>
 		</main>
 		<script>
-			(function () {
-				var lists = [
-					"https://shiniru02.github.io/AidokuRU/index.min.json",
-					"https://aidoku-community.github.io/sources/index.min.json",
-				];
-				var both = document.getElementById("add-both");
-				var hint = document.getElementById("hint");
-				var done = [false, false];
-
-				function update() {
-					done.forEach(function (d, i) {
-						document.getElementById("list-" + i).classList.toggle("done", d);
-						document.getElementById("list-" + i).querySelector(".num").textContent = d ? "✓" : i + 1;
-					});
-					var next = done.indexOf(false);
-					if (next === -1) {
-						both.textContent = "Готово";
-						both.removeAttribute("href");
-						hint.textContent = "Оба списка отправлены в Aidoku.";
-					} else if (done[0] || done[1]) {
-						both.href = "aidoku://addSourceList?url=" + lists[next];
-						both.textContent = next === 1 ? "Добавить Aidoku Community" : "Добавить Aidoku for Russians";
-						hint.textContent = "Шаг 2 из 2 — нажмите ещё раз.";
-					}
-				}
-
-				function mark(i) {
-					setTimeout(function () {
-						done[i] = true;
-						update();
-					}, 400);
-				}
-
-				both.addEventListener("click", function () {
-					var next = done.indexOf(false);
-					if (next !== -1) mark(next);
+			document.getElementById("copy").addEventListener("click", function () {
+				var label = document.getElementById("copy-label");
+				navigator.clipboard.writeText("https://shiniru02.github.io/AidokuRU/index.min.json").then(function () {
+					label.textContent = "Скопировано";
+					setTimeout(function () { label.textContent = "Копировать"; }, 1500);
 				});
-				lists.forEach(function (_, i) {
-					document.getElementById("list-" + i).addEventListener("click", function () {
-						mark(i);
-					});
-				});
-			})();
+			});
 		</script>
 	</body>
 </html>
