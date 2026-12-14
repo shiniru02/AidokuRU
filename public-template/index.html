@@ -52,6 +52,13 @@
 				min-width: 0;
 			}
 
+			.head {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				margin-bottom: 12px;
+			}
+
 			.mark {
 				width: 52px;
 				height: 52px;
@@ -63,14 +70,14 @@
 				font-weight: 800;
 				font-size: 20px;
 				letter-spacing: -0.02em;
-				margin-bottom: 20px;
+				flex: none;
 			}
 
 			h1 {
 				font-size: 28px;
 				line-height: 1.15;
 				letter-spacing: -0.02em;
-				margin: 0 0 8px;
+				margin: 0;
 			}
 
 			.lead {
@@ -184,8 +191,10 @@
 	</head>
 	<body>
 		<main>
-			<div class="mark" aria-hidden="true">Ru</div>
-			<h1>Aidoku for Russians</h1>
+			<div class="head">
+				<div class="mark" aria-hidden="true">Ru</div>
+				<h1>Aidoku for Russians</h1>
+			</div>
 			<p class="lead">Русскоязычные источники манги и ранобэ для Aidoku на iPhone и iPad.</p>
 
 			<a class="primary" href="aidoku://addSourceList?url=https://shiniru02.github.io/AidokuRU/index.min.json">Добавить в Aidoku</a>
