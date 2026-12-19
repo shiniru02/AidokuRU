@@ -12,16 +12,11 @@
 
 ### Приложение Aidoku
 
-Способы из [официальной инструкции](https://aidoku.app/help/guides/getting-started):
+Добавьте источник в AltStore или SideStore (AltStore PAL не поддерживается):
 
-- **AltStore / SideStore** — добавьте источник (AltStore PAL не поддерживается):
-
-  ```text
-  https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json
-  ```
-
-- **IPA** — файлы в [релизах Aidoku](https://github.com/Aidoku/Aidoku/releases), после каждого обновления ставить заново.
-- **TestFlight** — через Discord Aidoku: канал `#install-info`, кнопка «Join Beta».
+```text
+https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json
+```
 
 ### Источники AidokuRU
 
