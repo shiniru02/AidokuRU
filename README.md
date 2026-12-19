@@ -12,7 +12,11 @@
 
 ### Приложение Aidoku
 
-[Скачать Aidoku.ipa (последняя версия)](https://github.com/Aidoku/Aidoku/releases/latest/download/Aidoku.ipa)
+Источник для GBox (и AltStore/SideStore):
+
+```text
+https://raw.githubusercontent.com/shiniru02/AnimeLibApp/main/sources/aidoku.json
+```
 
 ### Источники AidokuRU
 
