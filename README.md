@@ -12,11 +12,7 @@
 
 ### Приложение Aidoku
 
-Добавьте источник в AltStore или SideStore (AltStore PAL не поддерживается):
-
-```text
-https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json
-```
+[Скачать Aidoku.ipa (последняя версия)](https://github.com/Aidoku/Aidoku/releases/latest/download/Aidoku.ipa)
 
 ### Источники AidokuRU
 
