@@ -3,6 +3,7 @@ extern crate alloc;
 
 use aidoku::helpers::uri::encode_uri_component;
 use aidoku::imports::defaults::defaults_get;
+use mirrors::Mirrors;
 use aidoku::imports::html::{Document, Element, Html};
 use aidoku::imports::net::{Request, Response, TimeUnit, set_rate_limit};
 use aidoku::prelude::*;
@@ -24,13 +25,22 @@ const SITE_ORIGINS: [&str; 3] = [
 	"https://wss2.mangabuff.ru",
 ];
 
+const MIRRORS: Mirrors = Mirrors {
+	setting_key: "baseUrl",
+	default: DEFAULT_BASE_URL,
+	list: &SITE_ORIGINS,
+};
+
 fn base_url() -> String {
-	let mut url = defaults_get::<String>("baseUrl")
-		.unwrap_or_else(|| DEFAULT_BASE_URL.to_string());
-	while url.ends_with('/') {
-		url.pop();
-	}
-	url
+	MIRRORS.current()
+}
+
+fn probe(base: &str) -> Result<Request> {
+	Ok(Request::get(format!("{base}/"))?.header("Accept", "text/html,*/*;q=0.8"))
+}
+
+fn with_failover<T>(op: impl Fn() -> Result<T>) -> Result<T> {
+	MIRRORS.run(probe, op)
 }
 
 fn high_quality_covers() -> bool {
@@ -343,13 +353,8 @@ fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
 
 struct MangaBuff;
 
-impl Source for MangaBuff {
-	fn new() -> Self {
-		set_rate_limit(8, 1, TimeUnit::Seconds);
-		Self
-	}
-
-	fn get_search_manga_list(
+impl MangaBuff {
+	fn search_impl(
 		&self,
 		query: Option<String>,
 		page: i32,
@@ -368,7 +373,7 @@ impl Source for MangaBuff {
 		Ok(parse_catalog(&doc))
 	}
 
-	fn get_manga_update(
+	fn manga_update_impl(
 		&self,
 		manga: Manga,
 		needs_details: bool,
@@ -400,7 +405,7 @@ impl Source for MangaBuff {
 		Ok(updated)
 	}
 
-	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+	fn page_list_impl(&self, chapter: &Chapter) -> Result<Vec<Page>> {
 		let url = absolutize(&chapter.key);
 		let doc = fetch_html(&url)?;
 		// Reader items lazy-load via <img data-src="https://c3.mangabuff.ru/...">.
@@ -428,8 +433,8 @@ impl Source for MangaBuff {
 	}
 }
 
-impl ListingProvider for MangaBuff {
-	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
+impl MangaBuff {
+	fn manga_list_impl(&self, listing: &Listing, page: i32) -> Result<MangaPageResult> {
 		if matches!(listing.id.as_str(), "hot" | "latest") {
 			if page > 1 {
 				return Ok(MangaPageResult {
@@ -456,8 +461,8 @@ impl ListingProvider for MangaBuff {
 	}
 }
 
-impl Home for MangaBuff {
-	fn get_home(&self) -> Result<HomeLayout> {
+impl MangaBuff {
+	fn home_impl(&self) -> Result<HomeLayout> {
 		let home_url = base_url();
 		let manga_url = site_url("/types/manga");
 		let manhwa_url = site_url("/types/manxva");
@@ -653,3 +658,45 @@ register_source!(
 	ImageRequestProvider,
 	DeepLinkHandler
 );
+
+impl Source for MangaBuff {
+	fn new() -> Self {
+		set_rate_limit(8, 1, TimeUnit::Seconds);
+		Self
+	}
+
+	fn get_search_manga_list(
+		&self,
+		query: Option<String>,
+		page: i32,
+		filters: Vec<FilterValue>,
+	) -> Result<MangaPageResult> {
+		with_failover(|| self.search_impl(query.clone(), page, filters.clone()))
+	}
+
+	fn get_manga_update(
+		&self,
+		manga: Manga,
+		needs_details: bool,
+		needs_chapters: bool,
+	) -> Result<Manga> {
+		with_failover(|| self.manga_update_impl(manga.clone(), needs_details, needs_chapters))
+	}
+
+	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+		with_failover(|| self.page_list_impl(&chapter))
+	}
+}
+
+impl ListingProvider for MangaBuff {
+	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
+		with_failover(|| self.manga_list_impl(&listing, page))
+	}
+}
+
+impl Home for MangaBuff {
+	fn get_home(&self) -> Result<HomeLayout> {
+		with_failover(|| self.home_impl())
+	}
+}
+

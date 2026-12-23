@@ -48,17 +48,15 @@ https://shiniru02.github.io/AidokuRU/index.min.json
 | [Ранобэ.рф](sources/ru.ranoberf/) | [ранобе.рф](https://xn--80acm4afj.xn--p1ai) | ранобэ | |
 | [Ranobes](sources/ru.ranobes/) | [ranobes.com](https://ranobes.com) | ранобэ | проверка браузера |
 
-Домен и вход меняются в настройках источника в Aidoku.
+Вход — в настройках источника в Aidoku.
 
 ### Россия и VPN
 
-Все источники работают и из России, и через VPN. Особенности:
+Домен выбирать не нужно: если сайт не отвечает, источник сам переключается на рабочее зеркало и запоминает его. Так работают ReadManga, MangaBuff, Senkuro, Senkognito, Ранобэ.рф и Lib-источники (MangaLib, HentaiLib, SlashLib, RanobeLib). Если глава удалена на одном домене ReadManga, она грузится с другого.
 
-- **Senkuro** — в России `api.senkuro.me`, за рубежом `api.senkuro.com`; переключается сам.
-- **MangaBuff** — зеркала `wss` из-за рубежа часто отвечают `403`, лучше `mangabuff.ru`.
 - **Ranobes** — при ошибке `429` пройдите проверку: Настройки → Ranobes → WebView.
 
-<sub>Проверено 30 ноября 2026</sub>
+<sub>Проверено 23 декабря 2026</sub>
 
 ## Сборка
 

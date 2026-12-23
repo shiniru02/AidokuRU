@@ -19,6 +19,7 @@ use aidoku::{
 use alloc::format;
 use alloc::string::ToString;
 use core::marker::PhantomData;
+use mirrors::Mirrors;
 
 pub trait Config: 'static {
 	/// Public-facing source name (used by error messages only).
@@ -38,6 +39,18 @@ pub trait Config: 'static {
 	/// rendered on the client (ReadManga since late 2026). The HTML list is
 	/// still used as a fallback when the API call fails.
 	const USE_CATALOG_API: bool = false;
+	/// Other domains of the same site. When a chapter is removed on the chosen
+	/// domain (Grouple shows `deleted1.png` placeholders for takedowns that
+	/// only apply to one mirror), the reader page is retried on these.
+	const MIRRORS: &'static [&'static str] = &[];
+}
+
+/// Outcome of loading one chapter's reader page on one domain.
+enum PageFetch {
+	Pages(Vec<String>),
+	/// The domain returned the "deleted" placeholder (HTTP 404 or only
+	/// `/static/deleted*` images).
+	Deleted,
 }
 
 const PAGE_SIZE: i32 = 50;
@@ -116,13 +129,24 @@ fn attach_auth_headers<C: Config>(mut req: Request) -> Request {
 }
 
 impl<C: Config> Grouple<C> {
-	fn base_url() -> String {
-		let mut url =
-			defaults_get::<String>("baseUrl").unwrap_or_else(|| C::DEFAULT_BASE_URL.to_string());
-		if url.ends_with('/') {
-			url.pop();
+	fn mirrors() -> Mirrors {
+		Mirrors {
+			setting_key: "baseUrl",
+			default: C::DEFAULT_BASE_URL,
+			list: C::MIRRORS,
 		}
-		url
+	}
+
+	fn base_url() -> String {
+		Self::mirrors().current()
+	}
+
+	fn probe(base: &str) -> Result<Request> {
+		Ok(Request::get(format!("{base}/"))?.header("User-Agent", C::USER_AGENT))
+	}
+
+	fn with_failover<T>(op: impl Fn() -> Result<T>) -> Result<T> {
+		Self::mirrors().run(Self::probe, op)
 	}
 
 	fn build_request(url: &str) -> Result<Request> {
@@ -270,13 +294,8 @@ impl<C: Config> Grouple<C> {
 	}
 }
 
-impl<C: Config> Source for Grouple<C> {
-	fn new() -> Self {
-		set_rate_limit(6, 1, TimeUnit::Seconds);
-		Self::default()
-	}
-
-	fn get_search_manga_list(
+impl<C: Config> Grouple<C> {
+	fn search_impl(
 		&self,
 		query: Option<String>,
 		page: i32,
@@ -296,7 +315,7 @@ impl<C: Config> Source for Grouple<C> {
 		Ok(Self::parse_listing(&doc))
 	}
 
-	fn get_manga_update(
+	fn manga_update_impl(
 		&self,
 		manga: Manga,
 		needs_details: bool,
@@ -331,33 +350,68 @@ impl<C: Config> Source for Grouple<C> {
 		Ok(updated)
 	}
 
-	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+	fn page_list_impl(&self, chapter: &Chapter) -> Result<Vec<Page>> {
 		let base = Self::base_url();
-		let url = format!("{base}{}", chapter.key);
-		let response = Self::build_request(&url)?.send()?;
+		let mut urls = match Self::fetch_pages(&base, &chapter.key)? {
+			PageFetch::Pages(urls) => Some(urls),
+			PageFetch::Deleted => None,
+		};
+
+		// The chapter may be removed only on this domain: try the other mirrors.
+		if urls.is_none() {
+			for mirror in C::MIRRORS {
+				let mirror = mirror.trim_end_matches('/');
+				if mirror == base {
+					continue;
+				}
+				if let Ok(PageFetch::Pages(found)) = Self::fetch_pages(mirror, &chapter.key) {
+					urls = Some(found);
+					break;
+				}
+			}
+		}
+
+		let Some(urls) = urls else {
+			return Err(if has_auth::<C>() {
+				error!("{}: глава удалена или недоступна (HTTP 404).", C::NAME)
+			} else {
+				error!(
+					"{}: глава скрыта или требует авторизации (HTTP 404). Войдите в аккаунт в настройках источника.",
+					C::NAME
+				)
+			});
+		};
+
+		Ok(urls
+			.into_iter()
+			.map(|u| Page {
+				content: PageContent::url(u),
+				..Default::default()
+			})
+			.collect())
+	}
+}
+
+impl<C: Config> Grouple<C> {
+	fn fetch_pages(base: &str, chapter_key: &str) -> Result<PageFetch> {
+		let url = format!("{base}{chapter_key}");
+		let response = Self::build_request(&url)?.header("Referer", base).send()?;
 		let status = response.status_code();
 		let bytes = response.get_data()?;
 		let html = String::from_utf8_lossy(&bytes).into_owned();
 
 		if status == 404 && (html.contains("deleted1.png") || html.contains("rm_h.readerInit")) {
-			if has_auth::<C>() {
-				return Err(error!(
-					"{}: глава удалена или недоступна (HTTP 404).",
-					C::NAME
-				));
-			} else {
-				return Err(error!(
-					"{}: глава скрыта или требует авторизации (HTTP 404). Войдите в аккаунт в настройках источника.",
-					C::NAME
-				));
-			}
+			return Ok(PageFetch::Deleted);
 		}
 
 		if !(200..400).contains(&status) {
 			return Err(error!("{} HTTP {} for {}", C::NAME, status, url));
 		}
 
-		let urls = pages::extract_pages(&html, &base);
+		let urls = pages::extract_pages(&html, base);
+		if !urls.is_empty() && urls.iter().all(|u| u.contains("/static/deleted")) {
+			return Ok(PageFetch::Deleted);
+		}
 		if urls.is_empty() {
 			let lower = html.to_lowercase();
 			if lower.contains("платный доступ") || lower.contains("премиум") {
@@ -372,24 +426,14 @@ impl<C: Config> Source for Grouple<C> {
 					C::NAME
 				));
 			}
-			return Err(error!(
-				"{}: не удалось загрузить страницы главы",
-				C::NAME
-			));
+			return Err(error!("{}: не удалось загрузить страницы главы", C::NAME));
 		}
-
-		Ok(urls
-			.into_iter()
-			.map(|u| Page {
-				content: PageContent::url(u),
-				..Default::default()
-			})
-			.collect())
+		Ok(PageFetch::Pages(urls))
 	}
 }
 
-impl<C: Config> ListingProvider for Grouple<C> {
-	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
+impl<C: Config> Grouple<C> {
+	fn manga_list_impl(&self, listing: &Listing, page: i32) -> Result<MangaPageResult> {
 		let sort_type = match listing.id.as_str() {
 			"latest" => "updated",
 			"new" => "created",
@@ -401,8 +445,8 @@ impl<C: Config> ListingProvider for Grouple<C> {
 	}
 }
 
-impl<C: Config> Home for Grouple<C> {
-	fn get_home(&self) -> Result<HomeLayout> {
+impl<C: Config> Grouple<C> {
+	fn home_impl(&self) -> Result<HomeLayout> {
 		let sorts = ["popularity", "updated", "created", "rate"];
 		let mut batch1 = Vec::with_capacity(sorts.len());
 		let mut urls = Vec::with_capacity(sorts.len());
@@ -596,5 +640,46 @@ impl<C: Config> WebLoginHandler for Grouple<C> {
 			has_login_marker
 		);
 		Ok(true)
+	}
+}
+
+impl<C: Config> Source for Grouple<C> {
+	fn new() -> Self {
+		set_rate_limit(6, 1, TimeUnit::Seconds);
+		Self::default()
+	}
+
+	fn get_search_manga_list(
+		&self,
+		query: Option<String>,
+		page: i32,
+		filters: Vec<FilterValue>,
+	) -> Result<MangaPageResult> {
+		Self::with_failover(|| self.search_impl(query.clone(), page, filters.clone()))
+	}
+
+	fn get_manga_update(
+		&self,
+		manga: Manga,
+		needs_details: bool,
+		needs_chapters: bool,
+	) -> Result<Manga> {
+		Self::with_failover(|| self.manga_update_impl(manga.clone(), needs_details, needs_chapters))
+	}
+
+	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
+		Self::with_failover(|| self.page_list_impl(&chapter))
+	}
+}
+
+impl<C: Config> ListingProvider for Grouple<C> {
+	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
+		Self::with_failover(|| self.manga_list_impl(&listing, page))
+	}
+}
+
+impl<C: Config> Home for Grouple<C> {
+	fn get_home(&self) -> Result<HomeLayout> {
+		Self::with_failover(|| self.home_impl())
 	}
 }
