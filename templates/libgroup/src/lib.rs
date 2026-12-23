@@ -3,7 +3,7 @@ use aidoku::{
 	AlternateCoverProvider, Chapter, FilterValue, Home, HomeLayout, ImageRequestProvider, Listing,
 	ListingProvider, Manga, MangaPageResult, MigrationHandler, NotificationHandler, Page,
 	PageContext, Result, Source,
-	alloc::{String, Vec, borrow::Cow},
+	alloc::{String, Vec, borrow::Cow, format, string::ToString},
 	imports::net::Request,
 };
 
@@ -31,10 +31,27 @@ pub struct LibGroup<T: Impl> {
 	params: Params,
 }
 
+impl<T: Impl> LibGroup<T> {
+	/// Runs `op`; if the API host is down, switches to a working mirror and retries.
+	fn with_failover<R>(&self, op: impl Fn() -> Result<R>) -> Result<R> {
+		let site_id = *self.params.site_id;
+		settings::api_mirrors().run(
+			|api| {
+				Ok(Request::get(format!("{api}/api/constants?fields[]=imageServers"))?
+					.header("Accept", "application/json")
+					.header("Site-Id", &site_id.to_string())
+					.header("User-Agent", auth::USER_AGENT))
+			},
+			op,
+		)
+	}
+}
+
 impl<T: Impl> Source for LibGroup<T> {
 	fn new() -> Self {
 		let inner = T::new();
 		let params = inner.params();
+		settings::set_site_id(*params.site_id);
 		Self { inner, params }
 	}
 
@@ -44,8 +61,10 @@ impl<T: Impl> Source for LibGroup<T> {
 		page: i32,
 		filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		self.inner
-			.get_search_manga_list(&self.params, query, page, filters)
+		self.with_failover(|| {
+			self.inner
+				.get_search_manga_list(&self.params, query.clone(), page, filters.clone())
+		})
 	}
 
 	fn get_manga_update(
@@ -54,23 +73,28 @@ impl<T: Impl> Source for LibGroup<T> {
 		needs_details: bool,
 		needs_chapters: bool,
 	) -> Result<Manga> {
-		self.inner
-			.get_manga_update(&self.params, manga, needs_details, needs_chapters)
+		self.with_failover(|| {
+			self.inner
+				.get_manga_update(&self.params, manga.clone(), needs_details, needs_chapters)
+		})
 	}
 
 	fn get_page_list(&self, manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		self.inner.get_page_list(&self.params, manga, chapter)
+		self.with_failover(|| {
+			self.inner
+				.get_page_list(&self.params, manga.clone(), chapter.clone())
+		})
 	}
 }
 
 impl<T: Impl> ListingProvider for LibGroup<T> {
 	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
-		self.inner.get_manga_list(&self.params, listing, page)
+		self.with_failover(|| self.inner.get_manga_list(&self.params, listing.clone(), page))
 	}
 }
 impl<T: Impl> Home for LibGroup<T> {
 	fn get_home(&self) -> Result<HomeLayout> {
-		self.inner.get_home(&self.params)
+		self.with_failover(|| self.inner.get_home(&self.params))
 	}
 }
 

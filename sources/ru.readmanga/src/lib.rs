@@ -13,6 +13,7 @@ impl Config for RuReadManga {
 	const ENABLE_MANUAL_COOKIES: bool = false;
 	const ENABLE_AUTH_TOKEN: bool = false;
 	const USE_CATALOG_API: bool = true;
+	const MIRRORS: &'static [&'static str] = &["https://a.zazaza.me", "https://readmanga.me"];
 }
 
 register_source!(
@@ -22,3 +23,4 @@ register_source!(
 	ImageRequestProvider,
 	WebLoginHandler
 );
+
